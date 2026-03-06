@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bé Vui Học - Trò Chơi Đố Vui</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;700&family=Itim&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Itim", cursive;
+        background-color: #f0f4f8;
+        background-image:
+          linear-gradient(#e5e7eb 1px, transparent 1px),
+          linear-gradient(90deg, #e5e7eb 1px, transparent 1px);
+        background-size: 20px 20px;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0;
+        overflow-x: hidden;
+      }
+
+      .chalkboard {
+        background-color: #2d5a27;
+        border: 12px solid #8b4513;
+        border-radius: 10px;
+        box-shadow:
+          0 15px 35px rgba(0, 0, 0, 0.2),
+          inset 0 0 50px rgba(0, 0, 0, 0.5);
+        position: relative;
+      }
+
+      .chalkboard::after {
+        content: "";
+        position: absolute;
+        bottom: -20px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 105%;
+        height: 15px;
+        background: #a0522d;
+        border-radius: 5px;
+      }
+
+      .chalk-text {
+        color: white;
+        text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.3);
+      }
+
+      .btn-answer {
+        background: white;
+        border: 3px solid #000;
+        box-shadow: 4px 4px 0px #000;
+        transition: all 0.2s;
+        color: #1f2937;
+      }
+
+      .btn-answer:hover {
+        transform: translate(-2px, -2px);
+        box-shadow: 6px 6px 0px #000;
+      }
+
+      .btn-answer:active {
+        transform: translate(2px, 2px);
+        box-shadow: 0px 0px 0px #000;
+      }
+
+      /* Lớp phủ Video */
+      #video-overlay {
+        background: rgba(0, 0, 0, 0.85);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+      }
+
+      .video-container {
+        background: white;
+        padding: 15px;
+        border-radius: 20px;
+        border: 8px solid #facc15;
+        max-width: 90%;
+        width: 640px;
+        box-shadow: 0 0 50px rgba(250, 204, 21, 0.5);
+      }
+    </style>
+  </head>
+  <body class="p-4">
+    <div class="fixed top-5 left-5 text-6xl opacity-20">✏️</div>
+    <div class="fixed bottom-10 right-10 text-6xl opacity-20">🎨</div>
+
+    <div id="game-container" class="max-w-3xl w-full p-4 relative">
+      <!-- Màn hình bắt đầu -->
+      <div
+        id="start-screen"
+        class="text-center bg-white p-10 rounded-3xl border-4 border-dashed border-blue-400 shadow-xl"
+      >
+        <h1 class="text-5xl md:text-6xl font-bold text-blue-600 mb-6">
+          Lớp Học Vui Nhộn 🏫
+        </h1>
+        <p class="text-gray-600 mb-8 text-xl">
+          Chào mừng các bạn nhỏ đến với giờ giải đố!
+        </p>
+        <div class="mb-10 text-8xl">🎒</div>
+        <button
+          onclick="startGame()"
+          class="bg-yellow-400 hover:bg-yellow-500 text-black border-b-4 border-yellow-700 font-bold py-4 px-12 rounded-2xl text-2xl transition"
+        >
+          VÀO LỚP THÔI!
+        </button>
+      </div>
+
+      <!-- Màn hình câu hỏi -->
+      <div id="quiz-screen" class="hidden chalkboard p-8 md:p-12">
+        <div class="flex justify-between items-center mb-6 chalk-text">
+          <div class="text-xl">
+            Câu số: <span id="current-question-num">1</span> / 10
+          </div>
+          <div class="text-xl">Điểm: <span id="score">0</span></div>
+        </div>
+
+        <div
+          class="w-full bg-green-900 rounded-full h-4 mb-8 border border-green-700 overflow-hidden"
+        >
+          <div
+            id="progress-bar"
+            class="bg-yellow-400 h-full transition-all duration-500"
+            style="width: 0%"
+          ></div>
+        </div>
+
+        <h2
+          id="question-text"
+          class="text-3xl md:text-4xl font-bold chalk-text mb-10 text-center min-h-[100px] flex items-center justify-center"
+        ></h2>
+
+        <div
+          id="answers-grid"
+          class="grid grid-cols-1 md:grid-cols-2 gap-6"
+        ></div>
+      </div>
+
+      <!-- Màn hình kết quả -->
+      <div
+        id="result-screen"
+        class="hidden text-center bg-yellow-50 p-10 rounded-3xl border-8 border-double border-yellow-600 shadow-2xl"
+      >
+        <h2 class="text-4xl font-bold text-red-600 mb-4">PHIẾU BÉ NGOAN</h2>
+        <div class="text-7xl mb-6" id="result-emoji">⭐</div>
+        <p class="text-2xl mb-8">
+          Bé đã đạt được
+          <span id="final-score" class="font-bold text-4xl text-blue-700"
+            >0</span
+          >
+          điểm!
+        </p>
+        <button
+          onclick="restartGame()"
+          class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-10 rounded-xl text-xl"
+        >
+          CHƠI LẠI
+        </button>
+      </div>
+    </div>
+
+    <!-- Overlay Video Chúc Mừng -->
+    <div id="video-overlay" class="fixed inset-0 flex">
+      <div class="video-container text-center">
+        <h3 class="text-2xl font-bold text-blue-600 mb-3">
+          Chính xác! Giỏi quá! 🎉
+        </h3>
+        <video
+          id="reward-video"
+          class="w-full rounded-lg shadow-inner"
+          preload="auto"
+        >
+          <source src="bao.mp4" type="video/mp4" />
+          Trình duyệt của bạn không hỗ trợ xem video.
+        </video>
+        <p class="mt-2 text-gray-500 italic text-sm">
+          (Video sẽ tự tắt khi xem xong)
+        </p>
+      </div>
+    </div>
+
+    <!-- Thông báo sai -->
+    <div
+      id="feedback-wrong"
+      class="fixed inset-0 flex items-center justify-center pointer-events-none opacity-0 transition-opacity duration-300 z-50"
+    >
+      <div
+        class="bg-white p-8 rounded-full shadow-2xl text-center border-8 border-red-400"
+      >
+        <div class="text-7xl mb-2">✍️</div>
+        <div class="text-2xl font-bold text-red-600">Thử lại xem nào!</div>
+      </div>
+    </div>
+
+    <script>
+      const questions = [
+        {
+          q: "Con gì cổ dài nhất thế giới?",
+          a: ["Voi", "Hươu cao cổ", "Đà điểu", "Thiên nga"],
+          c: 1,
+        },
+        {
+          q: "Quả gì có vỏ gai, bên trong thơm nức?",
+          a: ["Quả Mít", "Quả Nhãn", "Quả Sầu riêng", "Quả Chôm chôm"],
+          c: 2,
+        },
+        {
+          q: "Buổi sáng, ông Mặt Trời mọc ở hướng nào?",
+          a: ["Hướng Tây", "Hướng Bắc", "Hướng Đông", "Hướng Nam"],
+          c: 2,
+        },
+        {
+          q: "Số nào lớn nhất trong các số dưới đây?",
+          a: ["Số 5", "Số 9", "Số 0", "Số 7"],
+          c: 1,
+        },
+        {
+          q: "Để răng luôn trắng sạch, bé nên làm gì?",
+          a: ["Ăn kẹo", "Đánh răng", "Uống nước ngọt", "Ngủ sớm"],
+          c: 1,
+        },
+        {
+          q: "Cầu vồng có tất cả bao nhiêu màu?",
+          a: ["5 màu", "6 màu", "7 màu", "10 màu"],
+          c: 2,
+        },
+        {
+          q: "Lá cờ Việt Nam có ngôi sao màu gì?",
+          a: ["Màu Đỏ", "Màu Xanh", "Màu Vàng", "Màu Trắng"],
+          c: 2,
+        },
+        {
+          q: "Con vật nào giúp bác nông dân cày ruộng?",
+          a: ["Con Chó", "Con Mèo", "Con Trâu", "Con Hổ"],
+          c: 2,
+        },
+        {
+          q: "Mẹ của mẹ thì bé gọi là gì?",
+          a: ["Bà Nội", "Bà Ngoại", "Cô", "Dì"],
+          c: 1,
+        },
+        {
+          q: "Đèn đỏ ở cột giao thông báo hiệu gì?",
+          a: ["Được đi", "Đi chậm", "Dừng lại", "Rẽ trái"],
+          c: 2,
+        },
+      ];
+
+      let currentQuestionIndex = 0;
+      let score = 0;
+
+      const videoOverlay = document.getElementById("video-overlay");
+      const rewardVideo = document.getElementById("reward-video");
+      const wrongFeedback = document.getElementById("feedback-wrong");
+
+      function startGame() {
+        document.getElementById("start-screen").classList.add("hidden");
+        document.getElementById("quiz-screen").classList.remove("hidden");
+        currentQuestionIndex = 0;
+        score = 0;
+        updateUI();
+        loadQuestion();
+      }
+
+      function loadQuestion() {
+        const question = questions[currentQuestionIndex];
+        document.getElementById("question-text").innerText = question.q;
+        const answersGrid = document.getElementById("answers-grid");
+        answersGrid.innerHTML = "";
+
+        question.a.forEach((ans, index) => {
+          const btn = document.createElement("button");
+          btn.className = `btn-answer p-6 rounded-xl text-xl font-bold`;
+          btn.innerText = ans;
+          btn.onclick = () => checkAnswer(index);
+          answersGrid.appendChild(btn);
+        });
+      }
+
+      function checkAnswer(selectedIndex) {
+        const correct = questions[currentQuestionIndex].c;
+
+        if (selectedIndex === correct) {
+          score += 10;
+          showVideoReward();
+        } else {
+          showWrongFeedback();
+        }
+      }
+
+      function showVideoReward() {
+        videoOverlay.style.display = "flex";
+        rewardVideo.currentTime = 0;
+        rewardVideo.play().catch((e) => {
+          console.log("Video autoplay bị chặn hoặc không tìm thấy file:", e);
+          // Nếu video không chạy được, vẫn tiếp tục game sau 2s
+          setTimeout(nextStep, 2000);
+        });
+
+        // Khi video kết thúc
+        rewardVideo.onended = nextStep;
+      }
+
+      function showWrongFeedback() {
+        wrongFeedback.classList.remove("opacity-0");
+        setTimeout(() => {
+          wrongFeedback.classList.add("opacity-0");
+          nextStep();
+        }, 1200);
+      }
+
+      function nextStep() {
+        videoOverlay.style.display = "none";
+        rewardVideo.pause();
+
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+          updateUI();
+          loadQuestion();
+        } else {
+          showResults();
+        }
+      }
+
+      function updateUI() {
+        document.getElementById("current-question-num").innerText =
+          currentQuestionIndex + 1;
+        document.getElementById("score").innerText = score;
+        const progress = (currentQuestionIndex / questions.length) * 100;
+        document.getElementById("progress-bar").style.width = `${progress}%`;
+      }
+
+      function showResults() {
+        document.getElementById("quiz-screen").classList.add("hidden");
+        document.getElementById("result-screen").classList.remove("hidden");
+        document.getElementById("final-score").innerText = score;
+        const emoji = document.getElementById("result-emoji");
+        if (score >= 90) emoji.innerText = "🏆 Thủ Khoa Nhí!";
+        else if (score >= 70) emoji.innerText = "🎖️ Học Giỏi Quá!";
+        else emoji.innerText = "📚 Cố Gắng Thêm Nhé!";
+      }
+
+      function restartGame() {
+        document.getElementById("result-screen").classList.add("hidden");
+        startGame();
+      }
+    </script>
+  </body>
+</html>
